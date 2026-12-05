@@ -13,6 +13,7 @@ type CaseStudy = {
   before: string;
   after: string;
   capture?: string;
+  captureBefore?: string;
   url?: string;
 };
 
@@ -30,7 +31,8 @@ const bubbles: CaseStudy[] = [
       "A clear brand and vision, a website that walks visitors from the big idea to the first product and a clear next step, and a funnel and launch plan ready to go.",
     before: "No targeted messaging, no branding, no clear vision",
     after: "Sharp brand position, customer-journey copy, lead funnel + GTM launch plan",
-    capture: "/autonodwell-capture.jpg",
+    capture: "/autonodwell-after.jpg",
+    captureBefore: "/autonodwell-before.jpg",
     url: "https://www.autonodwell.com/",
   },
   {
@@ -79,6 +81,7 @@ const bubbles: CaseStudy[] = [
 
 export function Strategy() {
   const [active, setActive] = useState<CaseStudy | null>(null);
+  const [showBefore, setShowBefore] = useState(false);
 
   return (
     <section className="py-24 px-8 max-w-7xl mx-auto">
@@ -102,7 +105,10 @@ export function Strategy() {
           <motion.button
             key={i}
             type="button"
-            onClick={() => setActive(b)}
+            onClick={() => {
+              setShowBefore(false);
+              setActive(b);
+            }}
             initial={{ opacity: 0, scale: 0.95 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true, margin: "-100px" }}
@@ -172,11 +178,39 @@ export function Strategy() {
                         <span className="ml-3 text-[11px] text-muted-foreground truncate">
                           {active.url?.replace(/^https?:\/\//, "").replace(/\/$/, "")}
                         </span>
+                        {active.captureBefore && (
+                          <div className="ml-auto flex rounded-full border border-border/60 p-0.5 text-[10px] font-bold tracking-widest uppercase">
+                            {[
+                              { label: "Before", before: true },
+                              { label: "After", before: false },
+                            ].map((t) => (
+                              <button
+                                key={t.label}
+                                type="button"
+                                onClick={() => setShowBefore(t.before)}
+                                className={`px-3 py-1 rounded-full transition-colors ${
+                                  showBefore === t.before
+                                    ? t.before
+                                      ? "bg-muted-foreground/30 text-foreground"
+                                      : "bg-primary text-primary-foreground"
+                                    : "text-muted-foreground hover:text-foreground"
+                                }`}
+                              >
+                                {t.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
                       <div className="max-h-[380px] overflow-y-auto">
                         <img
-                          src={active.capture}
-                          alt={`${active.client} website`}
+                          key={showBefore ? "before" : "after"}
+                          src={
+                            showBefore && active.captureBefore
+                              ? active.captureBefore
+                              : active.capture
+                          }
+                          alt={`${active.client} website ${showBefore ? "before" : "after"}`}
                           loading="lazy"
                           className="w-full h-auto block"
                         />
