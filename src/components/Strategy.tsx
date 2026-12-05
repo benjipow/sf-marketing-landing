@@ -12,6 +12,8 @@ type CaseStudy = {
   result: string;
   before: string;
   after: string;
+  capture?: string;
+  url?: string;
 };
 
 const bubbles: CaseStudy[] = [
@@ -19,15 +21,17 @@ const bubbles: CaseStudy[] = [
     label: "Portfolio 1",
     bg: "bg-primary text-primary-foreground",
     title: "BRAND STRATEGY<br />&<br />MESSAGING",
-    client: "Salon & Beauty Brand",
+    client: "Autonodwell · Architecture Startup",
     challenge:
-      "An established salon with a loyal clientele but no clear brand voice, inconsistent messaging, and a website that didn't reflect the quality of the in-person experience.",
+      "A seasoned architect with years of experience wanted to launch her passion-project startup, but she had no targeted messaging, no branding, and no clear vision to rally customers or investors around.",
     solution:
-      "Refined the brand positioning, rewrote the website copy around the customer journey, and built a messaging framework the owner could reuse across every channel.",
+      "Refined the brand positioning, rewrote the website copy around the ideal customer's journey, and built a lead generation funnel and a go-to-market launch plan.",
     result:
-      "Booked-out calendar within 60 days, a 2.3x increase in website inquiries, and a brand voice the owner finally felt proud to share.",
-    before: "Generic copy, unclear positioning, scattered messaging",
-    after: "Sharp brand voice, clear offer, consistent across channels",
+      "A clear brand and vision, a website that walks visitors from the big idea to the first product and a clear next step, and a funnel and launch plan ready to go.",
+    before: "No targeted messaging, no branding, no clear vision",
+    after: "Sharp brand position, customer-journey copy, lead funnel + GTM launch plan",
+    capture: "/autonodwell-capture.jpg",
+    url: "https://www.autonodwell.com/",
   },
   {
     label: "Portfolio 2",
@@ -157,6 +161,42 @@ export function Strategy() {
                   className="text-3xl md:text-4xl font-serif mt-3 mb-8"
                   dangerouslySetInnerHTML={{ __html: active.title }}
                 />
+
+                {active.capture && (
+                  <div className="mb-8">
+                    <div className="rounded-2xl border border-border/60 overflow-hidden bg-background">
+                      <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-border/60 bg-muted/40">
+                        <span className="w-2.5 h-2.5 rounded-full bg-muted-foreground/40" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-muted-foreground/40" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-muted-foreground/40" />
+                        <span className="ml-3 text-[11px] text-muted-foreground truncate">
+                          {active.url?.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                        </span>
+                      </div>
+                      <div className="max-h-[380px] overflow-y-auto">
+                        <img
+                          src={active.capture}
+                          alt={`${active.client} website`}
+                          loading="lazy"
+                          className="w-full h-auto block"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between mt-2 text-[11px] text-muted-foreground">
+                      <span>Scroll to see the full page</span>
+                      {active.url && (
+                        <a
+                          href={active.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-primary hover:underline"
+                        >
+                          Visit live site <ArrowUpRight className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Before / After */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">

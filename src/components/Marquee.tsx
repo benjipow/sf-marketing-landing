@@ -1,3 +1,5 @@
+import { BookingDialog } from "./BookingDialog";
+
 export function Marquee() {
   return (
     <section className="w-full overflow-hidden py-12 md:py-24 relative flex items-center bg-background border-t border-border/40">
@@ -16,9 +18,14 @@ export function Marquee() {
         </span>
       </div>
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
-        <button className="rounded-full bg-primary text-primary-foreground px-8 py-4 text-xs font-bold tracking-widest uppercase hover:bg-primary/90 transition-colors shadow-xl">
-          HIRE US
-        </button>
+        <BookingDialog>
+          <button
+            type="button"
+            className="rounded-full bg-primary text-primary-foreground px-8 py-4 text-xs font-bold tracking-widest uppercase hover:bg-primary/90 transition-colors shadow-xl"
+          >
+            HIRE ME
+          </button>
+        </BookingDialog>
       </div>
     </section>
   );
