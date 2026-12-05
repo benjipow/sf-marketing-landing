@@ -1,3 +1,5 @@
+import { BookingDialog } from "./BookingDialog";
+
 const css = `
 /* ===== Scoped to .bb so it won't clash with the rest of your site ===== */
   .bb {
@@ -109,6 +111,9 @@ const css = `
     padding: 18px 32px;
     border-radius: 999px;
     transition: background 0.2s;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
   }
   .bb-btn:hover { background: var(--lime); }
 
@@ -216,7 +221,9 @@ const Services = (_props: Record<string, unknown>) => {
             <div className="bb-hero__body">
               <p>You're great at what you do. You're also the marketer, the web person, the copywriter, and the one who said "I'll do it later" about all of it.</p>
               <p>I run a small business too, so I know the feeling. I'm the person you call when you've been staring at the same problem for weeks and need someone to say, "Okay, here's what we're actually going to do."</p>
-              <a className="bb-btn" href="#contact">Book a free call</a>
+              <BookingDialog>
+                <button type="button" className="bb-btn">Book a free call</button>
+              </BookingDialog>
             </div>
             <ol className="bb-hero__steps" aria-label="How we work together">
               <li>Your options</li>
