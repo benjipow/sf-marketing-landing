@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowUpRight, X, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { BeforeAfterSlider } from "./BeforeAfterSlider";
 
 type CaseStudy = {
   label: string;
@@ -81,7 +82,6 @@ const bubbles: CaseStudy[] = [
 
 export function Strategy() {
   const [active, setActive] = useState<CaseStudy | null>(null);
-  const [showBefore, setShowBefore] = useState(false);
 
   return (
     <section className="py-24 px-8 max-w-7xl mx-auto">
@@ -105,10 +105,7 @@ export function Strategy() {
           <motion.button
             key={i}
             type="button"
-            onClick={() => {
-              setShowBefore(false);
-              setActive(b);
-            }}
+            onClick={() => setActive(b)}
             initial={{ opacity: 0, scale: 0.95 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true, margin: "-100px" }}
@@ -178,46 +175,32 @@ export function Strategy() {
                         <span className="ml-3 text-[11px] text-muted-foreground truncate">
                           {active.url?.replace(/^https?:\/\//, "").replace(/\/$/, "")}
                         </span>
-                        {active.captureBefore && (
-                          <div className="ml-auto flex rounded-full border border-border/60 p-0.5 text-[10px] font-bold tracking-widest uppercase">
-                            {[
-                              { label: "Before", before: true },
-                              { label: "After", before: false },
-                            ].map((t) => (
-                              <button
-                                key={t.label}
-                                type="button"
-                                onClick={() => setShowBefore(t.before)}
-                                className={`px-3 py-1 rounded-full transition-colors ${
-                                  showBefore === t.before
-                                    ? t.before
-                                      ? "bg-muted-foreground/30 text-foreground"
-                                      : "bg-primary text-primary-foreground"
-                                    : "text-muted-foreground hover:text-foreground"
-                                }`}
-                              >
-                                {t.label}
-                              </button>
-                            ))}
-                          </div>
-                        )}
                       </div>
-                      <div className="max-h-[380px] overflow-y-auto">
-                        <img
-                          key={showBefore ? "before" : "after"}
-                          src={
-                            showBefore && active.captureBefore
-                              ? active.captureBefore
-                              : active.capture
-                          }
-                          alt={`${active.client} website ${showBefore ? "before" : "after"}`}
-                          loading="lazy"
-                          className="w-full h-auto block"
+                      {active.captureBefore ? (
+                        <BeforeAfterSlider
+                          className="h-[260px] sm:h-[380px] rounded-none cursor-ew-resize"
+                          beforeImage={active.captureBefore}
+                          afterImage={active.capture}
+                          beforeAlt={`${active.client} website before`}
+                          afterAlt={`${active.client} website after`}
                         />
-                      </div>
+                      ) : (
+                        <div className="max-h-[380px] overflow-y-auto">
+                          <img
+                            src={active.capture}
+                            alt={`${active.client} website`}
+                            loading="lazy"
+                            className="w-full h-auto block"
+                          />
+                        </div>
+                      )}
                     </div>
                     <div className="flex items-center justify-between mt-2 text-[11px] text-muted-foreground">
-                      <span>Scroll to see the full page</span>
+                      <span>
+                        {active.captureBefore
+                          ? "Drag to compare before and after"
+                          : "Scroll to see the full page"}
+                      </span>
                       {active.url && (
                         <a
                           href={active.url}
