@@ -47,7 +47,7 @@ export function BookingDialog({ children }: { children: React.ReactNode }) {
               src={BOOKING_URL}
               title="Book a Strategy Call"
               onLoad={() => setLoaded(true)}
-              className="w-full h-[75vh] min-h-[600px] border-0 bg-white"
+              className="w-full h-[75vh] min-h-[600px] border-0 bg-[#1F1F1F]"
               id="salonwell-marketing-booking"
             />
           )}
