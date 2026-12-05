@@ -54,7 +54,7 @@ export function Navbar() {
     <>
       {/* Top Banner Bar */}
       <div className="bg-primary text-primary-foreground py-2 text-center text-xs font-semibold uppercase tracking-widest">
-        NOW BOOKING LATE 2026 — LIMITED FREELANCE SLOTS AVAILABLE
+        NOW BOOKING SPRING 2027 — LIMITED FREELANCE SLOTS AVAILABLE
       </div>
 
       <nav className="flex items-center justify-between py-5 px-6 md:px-12 max-w-7xl mx-auto border-b border-border/40 relative z-40 bg-background/80 backdrop-blur-md sticky top-0">
