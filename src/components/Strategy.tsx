@@ -46,7 +46,7 @@ const bubbles: CaseStudy[] = [
     solution:
       "Rebuilt the website around the attendee's journey: the educator lineup, what happens on each floor, hotel deals, sponsors, and FAQs, with search-friendly copy for hair education events in the Pacific Northwest and a clear path to tickets on every page.",
     result:
-      "One home for the whole event, where stylists can see who's teaching, plan their stay, and buy tickets without hunting for information.",
+      "17,392 site sessions over the past year, with the homepage driving 73% of them, and $25,105 in online sales in 2026.",
     before: "Low visibility, scattered event info, slow ticket sales",
     after: "Searchable event site with lineup, hotel deals, sponsors, and a clear path to tickets",
     capture: "/hairsymposium-capture.jpg",
