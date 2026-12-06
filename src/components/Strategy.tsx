@@ -40,15 +40,17 @@ const bubbles: CaseStudy[] = [
     label: "Portfolio 2",
     bg: "bg-secondary text-secondary-foreground",
     title: "WEBSITE<br />&<br />DIGITAL PRESENCE",
-    client: "Service-Based Business",
+    client: "The Hair Symposium · Hair Education Event",
     challenge:
-      "An outdated website that loaded slowly, ranked nowhere on Google, and sent visitors to a contact form that rarely converted.",
+      "A hair education conference in Spokane needed more marketing visibility, a better-organized event, and more ticket sales.",
     solution:
-      "Designed a conversion-focused website, optimized for SEO and Google Business Profile, with landing pages built around the actual services people search for.",
+      "Rebuilt the website around the attendee's journey: the educator lineup, what happens on each floor, hotel deals, sponsors, and FAQs, with search-friendly copy for hair education events in the Pacific Northwest and a clear path to tickets on every page.",
     result:
-      "First-page ranking for 12 local keywords, 4x more qualified leads, and a site that finally works as a 24/7 sales tool.",
-    before: "Slow site, no SEO, low-converting contact form",
-    after: "Fast, SEO-optimized site with high-converting landing pages",
+      "One home for the whole event, where stylists can see who's teaching, plan their stay, and buy tickets without hunting for information.",
+    before: "Low visibility, scattered event info, slow ticket sales",
+    after: "Searchable event site with lineup, hotel deals, sponsors, and a clear path to tickets",
+    capture: "/hairsymposium-capture.jpg",
+    url: "https://www.thehairsymposium.com/",
   },
   {
     label: "Portfolio 3",
