@@ -86,7 +86,7 @@ export function Strategy() {
   const [active, setActive] = useState<CaseStudy | null>(null);
 
   return (
-    <section className="py-24 px-8 max-w-7xl mx-auto">
+    <section id="strategy" className="py-24 px-8 max-w-7xl mx-auto scroll-mt-24">
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}

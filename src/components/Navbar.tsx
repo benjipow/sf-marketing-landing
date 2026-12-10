@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { BookingDialog } from "./BookingDialog";
 import { Menu, X, ChevronDown, ArrowUpRight } from "lucide-react";
@@ -14,8 +14,15 @@ import {
 export function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const scrollToSection = (id: string) => {
     setIsMenuOpen(false);
+    if (location.pathname !== "/") {
+      navigate(`/#${id}`);
+      return;
+    }
     const element = document.getElementById(id);
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });
@@ -26,7 +33,11 @@ export function Navbar() {
     {
       number: "01",
       label: "HOME",
-      action: () => window.scrollTo({ top: 0, behavior: "smooth" }),
+      action: () => {
+        setIsMenuOpen(false);
+        if (location.pathname !== "/") navigate("/");
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      },
     },
     {
       number: "02",
@@ -40,12 +51,15 @@ export function Navbar() {
     },
     {
       number: "04",
-      label: "START HERE",
-      action: () => scrollToSection("process"),
+      label: "FRACTIONAL CMO",
+      action: () => {
+        setIsMenuOpen(false);
+        navigate("/fractional-cmo");
+      },
     },
     {
       number: "05",
-      label: "INQUIRE",
+      label: "CASE STUDIES",
       action: () => scrollToSection("strategy"),
     },
   ];
@@ -184,29 +198,38 @@ export function Navbar() {
               <span>CREATIVE DIRECTION & MARKETING STRATEGY</span>
               <div className="flex items-center gap-6">
                 <a
-                  href="#services"
-                  onClick={() => scrollToSection("services")}
+                  href="/#services"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection("services");
+                  }}
                   className="hover:text-primary transition-colors"
                 >
                   SERVICES
                 </a>
                 <a
-                  href="#about"
-                  onClick={() => scrollToSection("about")}
+                  href="/#about"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection("about");
+                  }}
                   className="hover:text-primary transition-colors"
                 >
                   ABOUT
                 </a>
-                <a
-                  href="#process"
-                  onClick={() => scrollToSection("process")}
+                <Link
+                  to="/fractional-cmo"
+                  onClick={() => setIsMenuOpen(false)}
                   className="hover:text-primary transition-colors"
                 >
-                  PROCESS
-                </a>
+                  FRACTIONAL CMO
+                </Link>
                 <a
-                  href="#strategy"
-                  onClick={() => scrollToSection("strategy")}
+                  href="/#strategy"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection("strategy");
+                  }}
                   className="hover:text-primary transition-colors"
                 >
                   STRATEGY

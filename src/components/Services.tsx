@@ -197,7 +197,7 @@ const css = `
 
 const Services = (_props: Record<string, unknown>) => {
   return (
-      <section className="bb" aria-labelledby="bb-title">
+      <section id="services" className="bb scroll-mt-24" aria-labelledby="bb-title">
         <style>{css}</style>
 
         {/* Ticker */}
