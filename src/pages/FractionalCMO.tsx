@@ -123,9 +123,9 @@ const steps = [
 const cases = [
   {
     tag: "Brand Strategy & Messaging",
-    client: "Autonodwell",
-    body: "Took an architect's passion-project startup from no branding and no targeted messaging to a sharp brand position, customer-journey website copy, a lead funnel, and a go-to-market launch plan.",
-    image: "/autonodwell-after.jpg",
+    client: "Somatic Therapy SF",
+    body: "Turned a therapist's name-only Wix site into a practice brand: a calm, illustrated identity, plain-language copy that explains touch-centered therapy, and a clear path from first conversation to first session.",
+    image: "/somatic-after.jpg",
   },
   {
     tag: "Website & Digital Presence",

@@ -23,18 +23,18 @@ const bubbles: CaseStudy[] = [
     label: "Portfolio 1",
     bg: "bg-primary text-primary-foreground",
     title: "BRAND STRATEGY<br />&<br />MESSAGING",
-    client: "Autonodwell · Architecture Startup",
+    client: "Somatic Therapy SF · Psychotherapy Practice",
     challenge:
-      "A seasoned architect with years of experience wanted to launch her passion-project startup, but she had no targeted messaging, no branding, and no clear vision to rally customers or investors around.",
+      "Seth Ambrose's therapy practice had outgrown a name-only Wix site. With a second therapist joining, it needed its own brand and a clear, welcoming way to explain touch-centered therapy, a kind of therapy most people have never heard of.",
     solution:
-      "Refined the brand positioning, rewrote the website copy around the ideal customer's journey, and built a lead generation funnel and a go-to-market launch plan.",
+      "Built the Somatic Therapy SF brand and website: a calm, illustrated visual identity, plain-language copy that explains the work, a three-step path from first conversation to first session, therapist profiles, and a journal and FAQ that answer the questions people search for.",
     result:
-      "A clear brand and vision, a website that walks visitors from the big idea to the first product and a clear next step, and a funnel and launch plan ready to go.",
-    before: "No targeted messaging, no branding, no clear vision",
-    after: "Sharp brand position, customer-journey copy, lead funnel + GTM launch plan",
-    capture: "/autonodwell-after.jpg",
-    captureBefore: "/autonodwell-before.jpg",
-    url: "https://www.autonodwell.com/",
+      "A practice brand that can grow beyond one therapist, with a site that answers newcomers' questions before they ever reach out.",
+    before: "Name-only Wix site, a hard-to-explain specialty",
+    after: "Practice brand, illustrated identity, plain-language copy, clear path to a first conversation",
+    capture: "/somatic-after.jpg",
+    captureBefore: "/somatic-before.jpg",
+    url: "https://somatictherapysf.com/",
   },
   {
     label: "Portfolio 2",

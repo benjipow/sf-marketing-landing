@@ -2,20 +2,21 @@ import { motion } from "framer-motion";
 
 const topRow = [
   "https://vibe.filesafe.space/1781757993930865636/attachments/686b8b36-515e-413e-bc9a-31320d5b47e9.png",
-  "/autonodwell-film.mp4",
-  "/autonodwell-logo-system.jpg",
+  "/somatic-hero.jpg",
+  "/somatic-brand.jpg",
   "/heyqt-brand-identity.jpg",
 ];
 
 const bottomRow = [
-  "/autonodwell-logo-system.jpg",
+  "/somatic-brand.jpg",
   "/heyqt-brand-identity.jpg",
   "https://vibe.filesafe.space/1781757993930865636/attachments/686b8b36-515e-413e-bc9a-31320d5b47e9.png",
-  "/autonodwell-film.mp4",
+  "/somatic-hero.jpg",
 ];
 
 const alts: Record<string, string> = {
-  "/autonodwell-logo-system.jpg": "Autonodwell logo system by Benji Pow",
+  "/somatic-hero.jpg": "Somatic Therapy SF hero illustration, website by Benji Pow",
+  "/somatic-brand.jpg": "Somatic Therapy SF brand graphic by Benji Pow",
   "/heyqt-brand-identity.jpg": "heyQT brand identity board by Benji Pow",
 };
 
@@ -55,7 +56,7 @@ function Row({
               loop
               playsInline
               preload="metadata"
-              aria-label="Autonodwell brand film"
+              aria-label="Brand film"
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
           ) : (
