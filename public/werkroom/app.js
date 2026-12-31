@@ -4,7 +4,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const stage = $("#stage"), KEY = "werkroom-v1";
 const BOOKING = "https://api.aiforbusiness.com/widget/bookings/salonwell-marketing";
 const fresh = () => ({ at: "welcome", who: {}, a: {}, f: {}, helper: true, duel: 0, axes: {}, rev: null, pick: 0, ok: false, pages: {}, view: 0 });
-let S = fresh(), claudeAsk = null, drive = null, downloads = null, dictation = null, ctl = null, busyBatches = new Set(), failed = new Set();
+let S = fresh(), claudeAsk = null, drive = null, downloads = null, ctl = null, busyBatches = new Set(), failed = new Set();
 
 /* ---------- Claude ----------
    One door to the AI. In claude.ai the page uses the viewer's own Claude.
@@ -41,7 +41,7 @@ function percent() {
   return Math.round(from + (to - from) * share(p));
 }
 function go(at) {
-  ctl?.abort(); ctl = null; const s = steps(), dir = s.indexOf(at) < s.indexOf(S.at) ? -1 : 1;
+  ctl?.abort(); ctl = null; if (live) { voice.stop(); live = null; } const s = steps(), dir = s.indexOf(at) < s.indexOf(S.at) ? -1 : 1;
   slide(dir, () => { S.at = at; save(); draw(); }); stage.focus({ preventScroll: true });
 }
 /* The answered slide leaves to the left while the next one comes in from the right. Back runs it the other way. */
@@ -108,7 +108,7 @@ function draw() {
   if (at === "welcome") welcome(); else if (at === "who") who(); else if (/^phase/.test(at)) interlude(p);
   else if (at === "style") style(); else if (at === "send") send(); else if (at === "review") review(); else if (at === "book") book();
   else ({ text: textQ, one: oneQ, many: manyQ, duel: duelQ, dials: dialsQ })[q.type](q);
-  $("#next")?.addEventListener("click", e => next(e)); $("#back")?.addEventListener("click", () => move(-1));
+  $("#next")?.addEventListener("click", e => live ? settle().then(() => next(e)) : next(e)); $("#back")?.addEventListener("click", () => move(-1));
 }
 
 function dress() {
@@ -143,7 +143,7 @@ function resume() { if (S.ok) return "book"; if (S.rev) return "review"; const q
 function who() {
   const w = S.who;
   stage.innerHTML = `<h1 class="long">Welcome to THE WERKROOM. Before we start, please submit your first name, last name, and email address.</h1>
-    <p>These details will label your ${inClaude() || canAsk() ? "playbook" : "brief"}. They stay on this device until you choose to submit at the end.</p>
+    <p>These details will label your ${inClaude() || canAsk() ? "playbook" : "brief"}. They stay on this device until you choose to submit at the end. You can type or talk: ${inClaude() ? "Claude" : "your browser's own speech service"} turns your voice into text, and no recording is kept here.</p>
     <div class="two"><div><label for="first">First name</label><input id="first" type="text" autocomplete="given-name" value="${esc(w.first)}"></div>
     <div><label for="last">Last name</label><input id="last" type="text" autocomplete="family-name" value="${esc(w.last)}"></div></div>
     <label for="email">Email address</label><input id="email" type="email" autocomplete="email" value="${esc(w.email)}">
@@ -161,32 +161,121 @@ const bindSkip = q => $("#skip")?.addEventListener("click", () => { if (!S.a[q.i
 
 function textQ(q) {
   stage.innerHTML = `${head(q)}<label for="ans" hidden>Your answer</label><textarea id="ans" aria-label="Your answer">${esc(S.a[q.id])}</textarea>
-    <div class="starters">${q.starters.map(s => `<button type="button" data-start="${esc(s)}">${esc(s.trim())}…</button>`).join("")}${dictation ? '<button type="button" id="mic">Say it instead</button>' : ""}</div>
+    <div class="starters">${q.starters.map(s => `<button type="button" data-start="${esc(s)}">${esc(s.trim())}…</button>`).join("")}</div>
     <div id="fit"></div><p class="err" id="err" role="alert"></p>${row("Pin it", skip)}`;
   bindSkip(q);
   const t = $("#ans");
   t.oninput = () => { S.draft = { id: q.id, v: t.value }; save(); };
   if (S.draft?.id === q.id && S.draft.v) t.value = S.draft.v;
   $$("[data-start]").forEach(b => b.onclick = () => { t.value = t.value.trim() ? t.value.trimEnd() + " " + b.dataset.start : b.dataset.start; t.focus(); t.oninput(); });
-  if ($("#mic")) mic(t);
+  micBar(t);
   if (S.f[q.id]?.q && S.a[q.id]) showFit(q, S.f[q.id]);
   if (matchMedia("(pointer:fine)").matches) t.focus({ preventScroll: true });
 }
 
-function mic(t) {
-  const b = $("#mic"); let on = false, base = "";
-  const put = x => { t.value = (base + " " + x).trim(); t.oninput(); };
-  dictation.onPartial(({ text }) => t.isConnected && on && put(text));
-  dictation.onFinal(({ text }) => { if (t.isConnected) { put(text); base = t.value; } });
-  dictation.onState(({ state }) => { if (b.isConnected) { on = state === "listening"; b.textContent = on ? "Stop listening" : "Say it instead"; } });
-  b.onclick = () => { if (on) return dictation.stop(); base = t.value; dictation.start().catch(() => { b.textContent = "Mic unavailable, keep typing"; }); };
+/* ---------- voice: hold the mic and speak ----------
+   claude.ai has its own dictation; anywhere else the browser's speech recognition does the job.
+   Both end up as voice.start() / voice.stop() reporting to one mic at a time. */
+let voice = null, live = null;
+const heard = { partial: x => live?.partial(x), final: x => live?.final(x), state: (st, why) => live?.state(st, why) };
+function browserVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  let rec = null, want = false, err = "";
+  const listen = () => {
+    rec = new SR(); err = "";
+    rec.lang = navigator.language || "en-US"; rec.interimResults = true;
+    rec.continuous = !/Android/i.test(navigator.userAgent); // Android repeats itself in continuous mode, so there each phrase is its own session
+    rec.onstart = () => heard.state(want ? "listening" : "finishing");
+    rec.onresult = e => {
+      let guess = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i][0].transcript; if (e.results[i].isFinal) heard.final(x); else guess += x; }
+      heard.partial(guess);
+    };
+    rec.onerror = e => { if (e.error !== "no-speech" && e.error !== "aborted") err = /not-allowed/.test(e.error) ? "not_granted" : e.error; };
+    rec.onend = () => { rec = null; if (want && !err) return listen(); want = false; heard.state("idle", err || "stopped"); }; // browsers stop at a pause; keep going while the mic is held
+    rec.start();
+  };
+  return {
+    start: async () => { want = true; heard.state("starting"); if (!rec) listen(); },
+    stop: async () => { want = false; if (rec) { heard.state("finishing"); rec.stop(); } },
+  };
+}
+function claudeVoice(d) { d.onPartial(e => heard.partial(e.text)); d.onFinal(e => heard.final(e.text)); d.onState(e => heard.state(e.state, e.reason)); return d; }
+const MIC = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7"/></svg>';
+const HOW = "Hold the mic and speak. Let go when you're done.";
+function micBar(t) {
+  if (!voice && inClaude() && voice !== false) { t.dataset.mic = "wait"; return; } // added as soon as claude.ai answers
+  delete t.dataset.mic;
+  const bar = document.createElement("div"); bar.className = "mic"; t.after(bar);
+  if (!voice) { bar.innerHTML = `<span>${inClaude() ? "To speak your answers, open this in Chrome, Edge, or the Claude desktop app." : "To speak your answers, open this page in Chrome, Edge, or Safari."}</span>`; return; }
+  bar.innerHTML = `<button type="button" aria-label="Hold to speak your answer">${MIC}</button><span role="status">${HOW}</span>`;
+  const b = bar.firstChild, say = x => { bar.lastChild.textContent = x; };
+  let st = "idle", base = "", down = false, since = 0, latched = false, late = false, byClick = false, swallow = false;
+  const put = x => { t.value = x; t.dispatchEvent(new Event("input", { bubbles: true })); if (t.scrollHeight) t.scrollTop = t.scrollHeight; };
+  const join = (a, x) => a.trim() ? a.trimEnd() + " " + x.trim() : x.trimStart();
+  const show = () => {
+    const on = st === "listening"; bar.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+    say(on ? (latched ? "Listening. Tap the mic to stop." : "Listening. Let go when you're done.") : st === "starting" ? "Getting the mic ready" : st === "finishing" ? "Catching your last words" : HOW);
+  };
+  const me = {
+    field: t, done: null,
+    partial: x => { if (x || st !== "idle") put(x ? join(base, x) : base); },
+    final: x => { if (x.trim()) base = join(base, x); put(base); },
+    state: (next, reason) => {
+      st = next; show();
+      if (st === "listening" && late) { late = false; voice.stop(); me.ready = true; } // they let go to answer the permission question
+      if (st === "idle") {
+        latched = down = late = false; if (live === me) live = null; me.done?.(); me.done = null;
+        if (me.ready) { me.ready = false; say("The mic is ready. Hold it and speak."); }
+        else if (reason === "not_granted") say("The mic is blocked. Allow it in your browser's settings, or type your answer.");
+        else if (reason === "audio-capture") say("No microphone found. Type your answer instead.");
+        else if (reason === "unavailable" || reason === "language-not-supported") { b.remove(); say("Voice isn't available here. Type your answer instead."); }
+        else if (reason === "rate_limited") say("The mic is busy. Wait a moment, then hold it again.");
+        else if (reason === "upstream_error" || reason === "network") say("The mic stopped working. Hold it to try again, or type.");
+      }
+    },
+  };
+  const begin = async () => {
+    if (live && live !== me) await settle();
+    live = me; me.ready = false; base = t.value; since = Date.now();
+    try { await voice.start(); } catch (e) {
+      if (e?.code === "no_gesture") { byClick = true; st = "idle"; live = null; show(); say("Tap the mic to start. Tap again to stop."); }
+      else if (e?.code !== "stopped") me.state("idle", e?.code || "upstream_error");
+    }
+  };
+  const press = () => {
+    if (byClick) return;
+    if (st !== "idle") { swallow = true; voice.stop(); return; }
+    down = true; latched = false; late = false; begin();
+  };
+  const release = () => {
+    if (swallow) { swallow = false; return; }
+    if (!down) return; down = false;
+    if (Date.now() - since < 350) { latched = true; show(); } // a quick tap keeps listening until the next tap
+    else if (st === "starting") late = true;
+    else if (st === "listening") voice.stop();
+  };
+  b.onpointerdown = e => { if (e.button) return; try { b.setPointerCapture(e.pointerId); } catch {} press(); };
+  b.onpointerup = b.onpointercancel = release;
+  b.oncontextmenu = e => e.preventDefault();
+  b.onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) press(); } };
+  b.onkeyup = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); release(); } };
+  b.onblur = () => { if (down) release(); };
+  b.onclick = e => { if (byClick || (e.detail === 0 && !down)) { if (st !== "idle") voice.stop(); else { latched = true; begin(); } } }; // screen readers and strict browsers
+  t.addEventListener("input", e => { if (e.isTrusted) base = t.value; });
+}
+// Finish listening and wait for the last words, so nothing spoken is lost when moving on.
+function settle() {
+  const m = live; if (!m) return Promise.resolve();
+  return new Promise(ok => { m.done = ok; voice.stop(); setTimeout(ok, 2500); });
 }
 
 function showFit(q, f) {
   $("#fit").innerHTML = `<div class="fit">${f.heard ? `<p>${esc(f.heard)}</p>` : ""}<h2>${esc(f.q)}</h2>
     <textarea id="more" aria-label="${esc(f.q)}">${esc(f.more)}</textarea></div>`;
   $("#more").oninput = e => { f.more = e.target.value.trim(); save(); };
-  $("#next").textContent = "Keep going"; $("#next").disabled = false;
+  micBar($("#more")); $("#next").textContent = "Keep going"; $("#next").disabled = false;
 }
 
 async function nextText(q) {
@@ -230,7 +319,7 @@ function manyQ(q) {
   const v = S.a[q.id] || { picks: [], note: "" };
   stage.innerHTML = `${head(q)}<div class="opts">${q.opts.map(o => opt(o, v.picks.includes(o[0]))).join("")}</div>
     ${q.note ? `<div class="note"><label for="note">${esc(q.note)}</label><input id="note" type="text" value="${esc(v.note)}"></div>` : ""}<p class="err" id="err" role="alert"></p>${row("Pin it", skip)}`;
-  bindSkip(q);
+  bindSkip(q); if ($("#note")) micBar($("#note"));
   $$(".opt").forEach(b => b.onclick = () => {
     const on = b.getAttribute("aria-pressed") !== "true";
     if (on && q.max && $$('.opt[aria-pressed=true]').length >= q.max) { $("#err").textContent = `That's ${q.max}. Tap one to swap it out.`; return; }
@@ -528,13 +617,14 @@ addEventListener("keydown", e => {
 });
 function boot(d) {
   try { const s = d?.at ? d : JSON.parse(localStorage.getItem(KEY)); if (s?.at) S = { ...fresh(), ...s }; } catch {}
+  if (!inClaude()) voice = browserVoice();
   if (!steps().includes(S.at)) S.at = "welcome";
   draw();
   if (inClaude()) {
     claude.use("sample").then(x => { claudeAsk = x; if (S.at === "who" || S.at === "review" && !S.rev || S.at === "book") { if (S.at === "who") { S.who = { first: $("#first").value, last: $("#last").value, email: $("#email").value }; } draw(); } });
     claude.use("downloads").then(x => { downloads = x; if (S.at === "book" || S.at === "send") draw(); });
     claude.use("mcp").then(x => { drive = x; if (S.at === "send") draw(); });
-    claude.use("dictation").then(x => { dictation = x; });
+    claude.use("dictation").then(x => { voice = x ? claudeVoice(x) : false; $$("#stage [data-mic]").forEach(micBar); });
   }
 }
 window.claude?.hot?.snapshot(() => S);

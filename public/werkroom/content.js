@@ -66,7 +66,7 @@ const QUESTIONS = [
   { id: "dials", p: 4, type: "dials", q: "Now tailor your voice.", hint: "Slide each one to where you naturally sit.", dials: [
     ["raw", "Polished", "Raw"], ["serious", "Playful", "Serious"], ["blunt", "Gentle", "Blunt"], ["inside", "Plain-spoken", "Insider"]] },
   { id: "voice", p: 4, type: "text", q: "How would you explain what you do in a voice note to a favorite client?",
-    hint: "Write it exactly how you'd say it, ums and all.", starters: ["Okay so basically ", "You know how "] },
+    hint: "Hold the mic and say it out loud, ums and all.", starters: ["Okay so basically ", "You know how "] },
   { id: "belief", p: 4, type: "text", q: "What will you defend even if it costs you followers?", starters: ["I will always say ", "Unpopular opinion: "] },
   { id: "never", p: 4, type: "many", q: "What should your brand never sound like?", note: "Any words that are banned?",
     opts: ["Corporate", "Salesy", "Preachy", "Woo-woo", "Cutesy", "Cold", "Try-hard", "Jargon-heavy"].map(x => [x, x]) },
