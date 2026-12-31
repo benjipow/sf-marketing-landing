@@ -1,6 +1,12 @@
 // Everything the quiz says and asks. Edit questions here; app.js runs them.
 // Tracks: A local service, B online expert, C product or membership, D hybrid, E cause or media.
 
+// Where finished answers go. Paste the web app URL from integrations/werkroom-intake/README.md.
+// While it's empty, clients can only download their answers; nothing is sent.
+const DELIVERY_URL = "";
+const OWNER = "Benji Pow";
+const DRIVE_FOLDER = "Client Discovery Responses"; // used by the claude.ai version, in the viewer's own Drive
+
 const PHASES = [
   { n: 1, name: "Niche Discovery", short: "Niche", fabric: "pinstripe", pct: 10 },
   { n: 2, name: "Brand Strategy", short: "Strategy", fabric: "herringbone", pct: 25,

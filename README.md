@@ -31,3 +31,5 @@ node scripts/localize-images.mjs
 `public/werkroom/` is a self-contained page served at `/werkroom/` (no build step). Edit questions, house styles and playbook sections in `content.js`; `app.js` runs them.
 
 The AI steps (follow-up questions, strategic review, 20-page playbook) need a server that holds the Claude API key. Until then the quiz ends with a downloadable brand brief and a booking link. To connect it, set `window.WERKROOM_ASK` to a function that calls a signed-in server endpoint; see the comment at the top of `app.js`. Never put an API key in this folder.
+
+Answers are recorded as Markdown. To have each submission saved to Google Drive as a Markdown file and a Google Doc, follow `integrations/werkroom-intake/README.md`.

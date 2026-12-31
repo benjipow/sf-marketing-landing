@@ -4,7 +4,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const stage = $("#stage"), KEY = "werkroom-v1";
 const BOOKING = "https://api.aiforbusiness.com/widget/bookings/salonwell-marketing";
 const fresh = () => ({ at: "welcome", who: {}, a: {}, f: {}, helper: true, duel: 0, axes: {}, rev: null, pick: 0, ok: false, pages: {}, view: 0 });
-let S = fresh(), claudeAsk = null, downloads = null, dictation = null, ctl = null, busyBatches = new Set(), failed = new Set();
+let S = fresh(), claudeAsk = null, drive = null, downloads = null, dictation = null, ctl = null, busyBatches = new Set(), failed = new Set();
 
 /* ---------- Claude ----------
    One door to the AI. In claude.ai the page uses the viewer's own Claude.
@@ -28,10 +28,10 @@ const done = q => S.a[q.id] !== undefined;
 function steps() {
   const out = ["welcome", "who"];
   for (const p of PHASES) { if (p.n > 1) out.push("phase" + p.n); for (const q of list()) if (q.p === p.n) out.push(q.id); if (p.n === 4) out.push("style"); }
-  return [...out, "review", "book"];
+  return [...out, "send", "review", "book"];
 }
 const Q = id => QUESTIONS.find(q => q.id === id);
-const phaseOf = at => Q(at)?.p || (/^phase/.test(at) ? +at.slice(5) : at === "style" ? 4 : at === "review" || at === "book" ? 5 : 1);
+const phaseOf = at => Q(at)?.p || (/^phase/.test(at) ? +at.slice(5) : at === "style" ? 4 : at === "send" || at === "review" || at === "book" ? 5 : 1);
 const share = p => { const qs = list().filter(q => q.p === p); return qs.length ? qs.filter(done).length / qs.length : 0; };
 function percent() {
   if (S.at === "welcome" || S.at === "who") return 0;
@@ -40,11 +40,28 @@ function percent() {
   const p = phaseOf(S.at), from = PHASES[p - 1].pct, to = PHASES[p]?.pct || 90;
   return Math.round(from + (to - from) * share(p));
 }
-function go(at) { ctl?.abort(); ctl = null; S.at = at; save(); draw(); scrollTo(0, 0); stage.focus({ preventScroll: true }); }
+function go(at) {
+  ctl?.abort(); ctl = null; const s = steps(), dir = s.indexOf(at) < s.indexOf(S.at) ? -1 : 1;
+  slide(dir, () => { S.at = at; save(); draw(); }); stage.focus({ preventScroll: true });
+}
+/* The answered slide leaves to the left while the next one comes in from the right. Back runs it the other way. */
+function slide(dir, paint) {
+  $$(".gone").forEach(g => g.remove());
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches || !stage.children.length) { paint(); scrollTo(0, 0); return; }
+  const cs = getComputedStyle(stage), old = stage.cloneNode(true), room = $("#room");
+  Object.assign(old.style, { left: stage.offsetLeft + "px", top: stage.offsetTop - scrollY + "px", width: stage.offsetWidth + 1 + "px", height: stage.offsetHeight + "px", background: cs.backgroundColor, color: cs.color, padding: cs.padding, display: cs.display });
+  old.className = "gone"; old.inert = true; old.setAttribute("aria-hidden", "true"); old.removeAttribute("id"); old.removeAttribute("aria-live");
+  old.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+  paint(); scrollTo(0, 0); room.append(old);
+  const o = { duration: 620, easing: "cubic-bezier(.7,0,.15,1)" };
+  stage.getAnimations().forEach(a => a.cancel());
+  stage.animate([{ transform: `translateX(${dir * 100}%)` }, { transform: "none" }], o);
+  old.animate([{ transform: "none" }, { transform: `translateX(${dir * -100}%)` }], { ...o, fill: "forwards" }).onfinish = () => old.remove();
+}
 const move = d => { const s = steps(); go(s[Math.max(0, Math.min(s.length - 1, s.indexOf(S.at) + d))]); };
 
 /* ---------- answers as text ---------- */
-function answer(q) {
+function answer(q, bare) {
   const v = S.a[q.id]; let t = "";
   if (v === undefined || v === null) return "";
   if (q.type === "text") t = v;
@@ -52,12 +69,25 @@ function answer(q) {
   else if (q.type === "many") t = v.picks.join(", ") + (v.note ? `. In their words: ${v.note}` : "");
   else if (q.type === "duel") t = v.join(" / ");
   else if (q.type === "dials") t = q.dials.map(([k, l, r]) => { const n = v[k]; return Math.abs(n) < 12 ? `balanced between ${l} and ${r}` : `${Math.abs(n) > 32 ? "very " : ""}${n < 0 ? l : r}`; }).join("; ");
-  const f = S.f[q.id];
+  const f = !bare && S.f[q.id];
   return t + (f?.more ? `\n  Follow-up: ${f.q}\n  ${f.more}` : "");
 }
 function brief() { // never includes the participant's name or email
   const st = houseStyle();
   return PHASES.map(p => `${p.name}\n` + list().filter(q => q.p === p.n).map(q => `- ${q.q}\n  ${answer(q) || "[SKIPPED]"}`).join("\n")).join("\n\n") + `\n\nHouse style: ${st[2]}. ${st[3]}`;
+}
+// The client's full record, name and email included. "> " marks their own words.
+function answersMD() {
+  const st = houseStyle(), quote = t => String(t).trim().split("\n").map(l => "> " + l).join("\n>\n"), out = [`# Brand Discovery: ${S.who.first} ${S.who.last}`, `Email: ${S.who.email}`, `Date: ${new Date().toLocaleDateString("en-US", { dateStyle: "long" })}`];
+  for (const p of PHASES) {
+    out.push(`## ${p.n}. ${p.name}`);
+    for (const q of list().filter(q => q.p === p.n)) {
+      const f = S.f[q.id], base = answer({ ...q, id: q.id }, true);
+      out.push(`### ${q.q}`, base ? quote(base) : "*Skipped*");
+      if (base && f?.more) out.push(`**Follow-up:** ${f.q}`, quote(f.more));
+    }
+  }
+  return [...out, "## House style", `> ${st[2]}`, `> ${st[3]} ${st[4]}`].join("\n\n") + "\n";
 }
 function houseStyle() {
   const v = S.a.dials || {}; let best = STYLES[7], top = -1;
@@ -73,10 +103,10 @@ function draw() {
   document.body.dataset.room = phaseOf(at); document.body.dataset.at = at;
   $("#restart").hidden = at === "welcome";
   const p = PHASES[phaseOf(at) - 1];
-  $("#where").textContent = at === "welcome" ? "" : at === "who" ? "Before we start" : at === "review" ? "Strategic review, 90%" : at === "book" ? "Your Brand OS playbook" : `${p.name}, ${percent()}%`;
+  $("#where").textContent = at === "welcome" ? "" : at === "who" ? "Before we start" : at === "send" ? "Ready to submit" : at === "review" ? "Strategic review, 90%" : at === "book" ? "Your Brand OS playbook" : `${p.name}, ${percent()}%`;
   dress();
   if (at === "welcome") welcome(); else if (at === "who") who(); else if (/^phase/.test(at)) interlude(p);
-  else if (at === "style") style(); else if (at === "review") review(); else if (at === "book") book();
+  else if (at === "style") style(); else if (at === "send") send(); else if (at === "review") review(); else if (at === "book") book();
   else ({ text: textQ, one: oneQ, many: manyQ, duel: duelQ, dials: dialsQ })[q.type](q);
   $("#next")?.addEventListener("click", e => next(e)); $("#back")?.addEventListener("click", () => move(-1));
 }
@@ -108,12 +138,12 @@ function welcome() {
   $("#start").onclick = () => go(back ? S.last || resume() : "who");
   $("#again")?.addEventListener("click", reset);
 }
-function resume() { if (S.ok) return "book"; if (S.rev) return "review"; const q = list().find(q => !done(q)); return q ? q.id : "review"; }
+function resume() { if (S.ok) return "book"; if (S.rev) return "review"; const q = list().find(q => !done(q)); return q ? q.id : S.sent ? "review" : "send"; }
 
 function who() {
   const w = S.who;
   stage.innerHTML = `<h1 class="long">Welcome to THE WERKROOM. Before we start, please submit your first name, last name, and email address.</h1>
-    <p>These details will label your ${inClaude() || canAsk() ? "playbook" : "brief"}. They stay on this device and aren't sent to anyone.</p>
+    <p>These details will label your ${inClaude() || canAsk() ? "playbook" : "brief"}. They stay on this device until you choose to submit at the end.</p>
     <div class="two"><div><label for="first">First name</label><input id="first" type="text" autocomplete="given-name" value="${esc(w.first)}"></div>
     <div><label for="last">Last name</label><input id="last" type="text" autocomplete="family-name" value="${esc(w.last)}"></div></div>
     <label for="email">Email address</label><input id="email" type="email" autocomplete="email" value="${esc(w.email)}">
@@ -212,11 +242,11 @@ function duelQ(q) {
   stage.innerHTML = `${head(q)}<p class="hint">Round ${i + 1} of ${q.rounds.length}. Go with your gut.</p><div class="duel">${r.map((o, k) => `<button data-k="${k}">${esc(o[0])}</button>`).join("")}</div><div class="row"><button class="ghost" id="undo">Back</button></div>`;
   $$(".duel button").forEach(b => b.onclick = () => {
     S.duelPicks = [...(S.duelPicks || []).slice(0, i), +b.dataset.k];
-    if (i < q.rounds.length - 1) { S.duel = i + 1; save(); return draw(); }
+    if (i < q.rounds.length - 1) { return slide(1, () => { S.duel = i + 1; save(); draw(); }); }
     S.axes = {}; S.duelPicks.forEach((k, j) => { for (const [a, n] of Object.entries(q.rounds[j][k][1])) S.axes[a] = (S.axes[a] || 0) + n; });
     S.a.duel = S.duelPicks.map((k, j) => q.rounds[j][k][0]); S.duel = 0; move(1);
   });
-  $("#undo").onclick = () => { if (S.duel > 0) { S.duel--; save(); draw(); } else move(-1); };
+  $("#undo").onclick = () => { if (S.duel > 0) slide(-1, () => { S.duel--; save(); draw(); }); else move(-1); };
 }
 function dialsQ(q) {
   const v = S.a.dials || {};
@@ -246,6 +276,51 @@ function next() {
   }
   if (q.type === "dials") S.a.dials = Object.fromEntries(q.dials.map(([k]) => [k, +$("#d-" + k).value]));
   move(1);
+}
+
+/* ---------- submit: Markdown record + Google Doc ---------- */
+const docName = () => `Brand Discovery - ${S.who.first} ${S.who.last} - ${new Date().toLocaleDateString("en-CA")}`;
+const toHTML = md => "<html><body>" + md.split("\n").filter(l => l.trim() && l.trim() !== ">").map(l => {
+  const m = l.match(/^(#{1,3}|>) (.*)$/), b = m ? m[1] : "";
+  return b === ">" ? `<p>${esc(m[2])}</p>` : b ? `<h${b.length}>${esc(m[2])}</h${b.length}>` : `<p><i>${esc(l.replace(/\*/g, ""))}</i></p>`;
+}).join("") + "</body></html>";
+async function toDrive(md, done) { // the viewer's own Google Drive, through their claude.ai connector
+  const call = async (tool, input) => { const r = await drive.callTool("Google Drive", tool, input), p = r?.payload; return typeof p === "string" ? JSON.parse(p) : p; };
+  const found = await call("search_files", { query: `title = '${DRIVE_FOLDER}' and mimeType = 'application/vnd.google-apps.folder' and owner = 'me'`, excludeContentSnippets: true });
+  const at = found?.files?.[0]?.id, where = at ? { parentId: at } : {};
+  if (!done.md) { await call("create_file", { title: docName() + ".md", textContent: md, contentMimeType: "text/markdown", disableConversionToGoogleType: true, ...where }); done.md = true; save(); }
+  if (!done.doc) { const f = await call("create_file", { title: docName(), textContent: toHTML(md), contentMimeType: "text/html", ...where }); done.doc = true; done.url = /^https:\/\/docs\.google\.com\//.test(f?.viewUrl) ? f.viewUrl : ""; save(); }
+}
+async function toOwner(md) {
+  const track = Q("track").opts.find(o => o[0] === S.a.track)?.[1] || "";
+  const r = await fetch(DELIVERY_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, signal: AbortSignal.timeout(60000),
+    body: JSON.stringify({ id: S.try.id, consent: true, website: $("#website")?.value || "", ...S.who, business: String(S.a.niche || "").slice(0, 120), track, markdown: md }) });
+  if (!(await r.json()).ok) throw new Error("not saved");
+}
+function send() {
+  const mode = drive ? "drive" : DELIVERY_URL && !inClaude() ? "owner" : "", s = S.sent, url = s?.url;
+  stage.innerHTML = `<h1>${s ? "Your answers are in." : "That's every piece. Ready to hand it over?"}</h1>
+    <p>${s ? (s.mode === "drive" ? "They're saved in Google Drive as a Markdown file and a Google Doc." : `${OWNER} has them. You can still keep a copy for yourself.`)
+      : mode === "drive" ? "This saves your answers to your Google Drive twice: as a Markdown file and as a formatted Google Doc. Your name and email are on both."
+      : mode === "owner" ? `Submitting sends your name, email, and answers to ${OWNER}, saved as a document so your brand can be built from it. Prefer not to? Skip it and keep a copy for yourself.`
+      : "Download your answers to keep them. Nothing is sent from here."}</p>
+    ${mode === "owner" ? '<div hidden><input id="website" type="text" tabindex="-1" autocomplete="off"></div>' : ""}
+    <div class="row">${s || !mode ? '<button class="go" id="next">Keep going</button>' : `<button class="go" id="submit">${mode === "drive" ? "Save to Google Drive" : "Submit my answers"}</button><button class="ghost" id="next">Continue without ${mode === "drive" ? "saving" : "sending"}</button>`}
+      ${url ? `<a class="ghost link" href="${esc(url)}" target="_blank" rel="noopener">Open the Google Doc</a>` : ""}${s && mode ? '<button class="ghost" id="submit">Send an updated copy</button>' : ""}${canSave() ? '<button class="ghost" id="mdown">Download my answers</button>' : ""}<button class="ghost" id="back">Back</button></div><p id="said" role="status"></p>`;
+  $("#mdown")?.addEventListener("click", () => saveFile(docName().replace(/[^\p{L}\p{N}._-]+/gu, "_") + ".md", new Blob([answersMD()], { type: "text/markdown" }), "#said"));
+  $("#submit")?.addEventListener("click", async e => {
+    const b = e.currentTarget, md = answersMD();
+    if (S.try?.for !== md) S.try = { for: md, id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12) }; // a retry finishes the same submission instead of starting another
+    if (S.try.ok) { $("#said").textContent = "Nothing has changed since you last sent it."; return; }
+    const t = S.try; b.disabled = true; $("#said").innerHTML = '<span class="busy">Stitching your document</span>';
+    try {
+      if (mode === "drive") await toDrive(md, t); else await toOwner(md);
+      t.ok = true; S.sent = { mode, url: t.url || "" }; save(); if (S.at === "send") draw();
+    } catch (err) {
+      console.error(err); save();
+      if (S.at === "send") { b.disabled = false; $("#said").textContent = err?.code === "server_not_connected" ? "Google Drive isn't connected to your Claude account. Connect it in Claude's settings, or download your answers." : err?.code === "not_granted" ? "Google Drive access wasn't allowed. Try again to see the request, or download your answers." : "Your answers didn't save there. They're still on this device, so try again or download them."; }
+    }
+  });
 }
 
 /* ---------- phase 6: strategic review ---------- */
@@ -281,7 +356,7 @@ function noReview(msg) {
     <div class="band"><h2>Your brand brief</h2><div class="brief" tabindex="0"></div></div>`;
   $(".brief").textContent = brief();
   $("#retry")?.addEventListener("click", () => getReview());
-  $("#copy").onclick = () => copy(brief(), "#said"); $("#back2").onclick = () => move(-1);
+  $("#copy").onclick = () => copy(brief(), "#said"); $("#back2").onclick = () => go(steps().at(-4));
   $("#txt")?.addEventListener("click", () => saveFile("Werkroom_Brand_Brief.txt", new Blob([`THE WERKROOM\nBrand brief for ${S.who.first} ${S.who.last}\n\n${brief()}`], { type: "text/plain" }), "#said"));
 }
 function review() {
@@ -303,7 +378,7 @@ function review() {
   for (const [k] of BITES) $("#b-" + k).oninput = e => { r.soundbites[k] = e.target.value; stale(); };
   $("#revise").onclick = () => { const c = $("#change").value.trim(); if (!c) { $("#change").focus(); $("#revising").innerHTML = '<p class="err" role="alert">Write what you want changed first.</p>'; return; } stale(); getReview(c); };
   $("#approve").onclick = () => { S.ok = true; S.view = 0; go("book"); };
-  $("#back3").onclick = () => go(steps().at(-3));
+  $("#back3").onclick = () => go(steps().at(-4));
 }
 const stale = () => { S.pages = {}; S.ok = false; failed.clear(); save(); }; // a changed review means the playbook must be rebuilt
 
@@ -457,7 +532,8 @@ function boot(d) {
   draw();
   if (inClaude()) {
     claude.use("sample").then(x => { claudeAsk = x; if (S.at === "who" || S.at === "review" && !S.rev || S.at === "book") { if (S.at === "who") { S.who = { first: $("#first").value, last: $("#last").value, email: $("#email").value }; } draw(); } });
-    claude.use("downloads").then(x => { downloads = x; if (S.at === "book") draw(); });
+    claude.use("downloads").then(x => { downloads = x; if (S.at === "book" || S.at === "send") draw(); });
+    claude.use("mcp").then(x => { drive = x; if (S.at === "send") draw(); });
     claude.use("dictation").then(x => { dictation = x; });
   }
 }
