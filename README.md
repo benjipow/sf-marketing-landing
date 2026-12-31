@@ -25,3 +25,9 @@ Images are still hosted on GHL's CDN. Run this once, then commit the result:
 ```bash
 node scripts/localize-images.mjs
 ```
+
+## The Werkroom brand quiz
+
+`public/werkroom/` is a self-contained page served at `/werkroom/` (no build step). Edit questions, house styles and playbook sections in `content.js`; `app.js` runs them.
+
+The AI steps (follow-up questions, strategic review, 20-page playbook) need a server that holds the Claude API key. Until then the quiz ends with a downloadable brand brief and a booking link. To connect it, set `window.WERKROOM_ASK` to a function that calls a signed-in server endpoint; see the comment at the top of `app.js`. Never put an API key in this folder.

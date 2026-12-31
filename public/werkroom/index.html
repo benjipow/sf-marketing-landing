@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Werkroom</title>
+<meta name="claude:search" content="The Werkroom is an interactive brand quiz for business owners and creators. You answer one question at a time across five phases, get a house style, review a strategic assessment, and leave with a 20-page Brand OS playbook as a PDF. It looks like a couture fitting: a giant W sewing pattern fills with fabric as you go. Also known as a brand discovery questionnaire or brand strategy builder.">
+<meta name="description" content="Get your brand fitted. A one-question-at-a-time brand quiz by Benji Pow that turns your answers into a clear brand strategy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,500&family=Work+Sans:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="mark" href="#" id="home" aria-label="The Werkroom, back to the start"><i>the</i> <b>WERKROOM</b></a>
+  <span id="where"></span>
+  <span class="tools"><button id="restart" class="plain" hidden>Start over</button><claude-share></claude-share></span>
+</header>
+<div id="room">
+  <main id="stage" tabindex="-1" aria-live="polite"></main>
+  <aside id="pattern" aria-label="Your progress">
+    <svg id="w" viewBox="-40 -60 977 800" role="img" aria-labelledby="wt">
+      <title id="wt">A W sewing pattern that fills with fabric as you answer</title>
+      <defs>
+        <clipPath id="wc"><path transform="translate(0 657) scale(1 -1)" d="M227.9 -1.8 60.7 657.3H208.9L334.5 137.9H316.2L321.2 156L455.7 657.3H553.1L684.6 137.9H666.3L671 156.3L797 657.3H830.5L657.2 -1.8H577.6L435.4 539.6H455.8L451.1 522.6L309.9 -1.8ZM12 635.6V657.3H293.9V635.6L178.7 620.8H104ZM371 635.6V657.3H633.5V635.6L525.5 620.8L452.5 621.6ZM712 635.6V657.3H885.1V635.6L813.9 625.6H793.1Z"/></clipPath>
+        <linearGradient id="sheen" x1="0" x2="1" y1="0" y2=".35"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#000" stop-opacity=".2"/><stop offset=".72" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient>
+        <pattern id="f1" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#181d16"/><path d="M6 0V22" stroke="#fcfbed" stroke-opacity=".45" stroke-width="1.4"/></pattern>
+        <pattern id="f2" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#2b073d"/><path d="M0 0L14 14L28 0M0 14L14 28L28 14" fill="none" stroke="#a76fc4" stroke-opacity=".6" stroke-width="2"/></pattern>
+        <pattern id="f3" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="#9c1b72"/><circle cx="8" cy="8" r="3.4" fill="#fcd3ec"/><circle cx="23" cy="23" r="3.4" fill="#fcd3ec"/></pattern>
+        <pattern id="f4" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="#234b3a"/><path d="M0 9H36M9 0V36" stroke="#8fc0a5" stroke-opacity=".45" stroke-width="5"/><path d="M0 27H36M27 0V36" stroke="#fcfbed" stroke-opacity=".5" stroke-width="1.2"/></pattern>
+        <pattern id="f5" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#8a0009"/><path d="M0 0H12V12H0ZM12 12H24V24H12ZM12 0L18 6L12 12M0 12L6 18L0 24M12 0H18L12 6" fill="#c6584f" fill-opacity=".75"/></pattern>
+      </defs>
+      <g class="marks" fill="none" stroke="#181d16">
+        <path d="M448 -44V716" stroke-dasharray="1 9" stroke-linecap="round" stroke-width="2.5"/>
+        <path d="M-30 330H920" stroke-dasharray="1 9" stroke-linecap="round" stroke-width="2.5"/>
+      </g>
+      <g clip-path="url(#wc)">
+        <rect x="-10" y="-10" width="920" height="690" fill="#f1ecd6"/>
+        <g id="cloth"></g>
+        <rect id="sheenr" x="-10" y="-10" width="920" height="690" fill="url(#sheen)"/>
+      </g>
+      <path id="cut" transform="translate(0 657) scale(1 -1)" d="M227.9 -1.8 60.7 657.3H208.9L334.5 137.9H316.2L321.2 156L455.7 657.3H553.1L684.6 137.9H666.3L671 156.3L797 657.3H830.5L657.2 -1.8H577.6L435.4 539.6H455.8L451.1 522.6L309.9 -1.8ZM12 635.6V657.3H293.9V635.6L178.7 620.8H104ZM371 635.6V657.3H633.5V635.6L525.5 620.8L452.5 621.6ZM712 635.6V657.3H885.1V635.6L813.9 625.6H793.1Z" fill="none" stroke="#181d16" stroke-width="3"/>
+      <path id="stitch" transform="translate(0 657) scale(1 -1)" d="M227.9 -1.8 60.7 657.3H208.9L334.5 137.9H316.2L321.2 156L455.7 657.3H553.1L684.6 137.9H666.3L671 156.3L797 657.3H830.5L657.2 -1.8H577.6L435.4 539.6H455.8L451.1 522.6L309.9 -1.8ZM12 635.6V657.3H293.9V635.6L178.7 620.8H104ZM371 635.6V657.3H633.5V635.6L525.5 620.8L452.5 621.6ZM712 635.6V657.3H885.1V635.6L813.9 625.6H793.1Z" fill="none" stroke="#9c1b72" stroke-width="6" stroke-dasharray="14 9"/>
+    </svg>
+    <nav id="swatches" aria-label="Phases"></nav>
+  </aside>
+</div>
+<script src="content.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
